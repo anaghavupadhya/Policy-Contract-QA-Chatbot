@@ -1,70 +1,70 @@
 # Policy & Contract Q&A Chatbot
 
-A Streamlit prototype that lets users upload policy or contract PDFs, ask questions, and find relevant passages with page-level source information.
+A student project prototype built with Python and Streamlit. It lets users upload policy or contract PDFs, ask questions, and retrieve a relevant passage with its source filename and page number.
 
 ## Features
 
 - Upload one or more text-based PDF files.
-- Extract text page by page while preserving page numbers.
-- Split extracted text into overlapping sections.
-- Find a relevant section using simple keyword matching.
-- Display the matched passage, PDF filename, and page number.
+- Extract text page by page using PyPDF.
+- Divide extracted text into overlapping sections (chunks).
+- Rank sections using keyword overlap with the question.
+- Display the best-matching passage with its source filename and page number.
 
-## How it works
+## Technology choices
 
-1. **Upload:** Select one or more PDF documents.
-2. **Extract:** The app reads selectable text from each PDF page.
-3. **Chunk:** Page text is divided into small overlapping sections.
-4. **Search:** The question is compared with each section using keyword overlap.
-5. **Display:** The best-matching section is shown with its source filename and page.
+- **Python:** suitable for text processing and has libraries for PDF handling and web-app development.
+- **Streamlit:** provides a simple interactive web interface without needing separate frontend code.
+- **PyPDF:** extracts selectable text from PDF documents.
+- **Regular expressions:** tokenize the question and document text into words.
+- **Keyword-overlap retrieval:** a lightweight method that compares question terms with each chunk and selects the chunk with the highest overlap.
 
-## Requirements
+The current working `app.py` uses keyword matching. It does **not** use an LLM, embeddings, FAISS, or generate AI-written answers. `rag_engine.py` is retained as an earlier experimental semantic-retrieval/LLM implementation and is not used by the current app.
 
-- Python 3.10 or newer
+## How the current app works
 
-## Run on Windows
+1. The user uploads one or more PDF files.
+2. PyPDF extracts text from each page.
+3. The text is split into overlapping chunks of up to 60 words, with a 45-word step.
+4. The question is tokenized and common stopwords are removed.
+5. Each chunk receives a score equal to the number of distinct question terms it shares.
+6. The chunk with the highest positive score is displayed with its filename and page number.
 
-Open a terminal in the project folder and run:
+## Run locally (Windows)
 
-```bash
-python -m venv .venv
-```
-
-Activate the environment in Command Prompt:
+Use Python 3.10 or newer. Open Command Prompt in the project folder:
 
 ```bat
+python -m venv .venv
 .venv\Scripts\activate
-```
-
-Install dependencies:
-
-```bash
 python -m pip install -r requirements.txt
-```
-
-Start the app:
-
-```bash
 python -m streamlit run app.py
 ```
 
-Open the local URL shown in the terminal, usually http://localhost:8501.
+Open the local URL printed in the terminal (usually http://localhost:8501).
 
-## How to use
+## Deploy on Streamlit Community Cloud
 
-1. Upload one or more PDFs.
-2. Click **Process Documents**.
-3. Enter a question about the uploaded documents.
-4. Click **Get Answer**.
-5. Check the displayed passage and its source page.
+1. Push this repository to GitHub.
+2. Sign in to Streamlit Community Cloud using GitHub.
+3. Choose **Create app**, select this repository and the `main` branch.
+4. Set the main file path to `app.py`.
+5. Deploy. Streamlit installs the packages listed in `requirements.txt`.
 
-## Limitations
+## Suggested manual checks
 
-- This version uses keyword matching; it does **not** generate AI-written answers.
-- It is not a full semantic-search or RAG implementation.
+- Upload a text-based PDF and ask a question whose answer appears in it.
+- Upload two PDFs and ask a question that appears in only one.
+- Ask an unrelated question and confirm that the app reports no matching information.
+- Try an empty question and try processing without uploading a PDF.
+- Try a scanned/image-only PDF and note that OCR is not supported.
+
+## Limitations and safe use
+
+- Keyword matching is not semantic understanding; different wording may fail to retrieve the right passage.
+- A matching passage is not guaranteed to fully answer the question. Verify important information in the original document.
 - Scanned/image-only PDFs are not supported because OCR is not included.
-- A relevant keyword match is not proof that the passage fully answers the question. Always verify the original PDF.
-- This is a student project prototype, not a legal advice system.
+- This is an educational prototype, not a legal advice system. Do not rely on it for legal decisions.
+- Do not commit private contracts, confidential documents, passwords, API keys, or personal information to a public repository.
 
 ## Project structure
 
@@ -74,10 +74,9 @@ Policy-Contract-QA-Chatbot/
 ├── rag_engine.py
 ├── requirements.txt
 ├── README.md
+├── .gitignore
 ├── sample_documents/
 │   └── README.md
 └── evaluation/
     └── test_questions_template.csv
 ```
-
-`rag_engine.py` is retained as the earlier experimental embedding/FAISS/Ollama implementation. The current `app.py` prototype does not import or require it.
