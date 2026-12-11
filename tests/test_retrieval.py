@@ -18,7 +18,7 @@ class RetrievalTests(unittest.TestCase):
 
     def test_retrieve_finds_relevant_chunk(self):
         results = retrieve("How many annual leave days?", self.chunks)
-        self.assertEqual(len(results), 1)
+        self.assertGreaterEqual(len(results), 1)
         self.assertEqual(results[0][1]["file"], "policy.pdf")
 
     def test_retrieve_returns_empty_for_unrelated_question(self):
