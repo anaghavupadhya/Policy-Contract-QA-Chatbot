@@ -1,37 +1,35 @@
 # Policy & Contract Q&A Chatbot
 
-A student project prototype built with Python and Streamlit. It lets users upload policy or contract PDFs, ask questions, and retrieve a relevant passage with its source filename and page number.
+A Streamlit application for uploading policy/contract PDFs, retrieving relevant passages, and optionally generating grounded answers with an LLM.
 
 ## Features
+- Upload multiple text-based PDFs (20 MB maximum per file).
+- Extract text page by page and retain filename/page citations.
+- Split text into overlapping chunks and rank passages using keyword overlap.
+- Optional AI-generated answers using the OpenAI API.
+- Works without an API key in evidence-retrieval mode.
+- Handles invalid, encrypted, oversized and scanned/image-only PDFs with user-facing messages.
 
-- Upload one or more text-based PDF files.
-- Extract text page by page using PyPDF.
-- Divide extracted text into overlapping sections (chunks).
-- Rank sections using keyword overlap with the question.
-- Display the best-matching passage with its source filename and page number.
+## Technology and engineering decisions
+- **Python:** practical for document processing, text retrieval and API integration.
+- **Streamlit:** provides a fast interactive interface with minimal frontend boilerplate.
+- **PyPDF:** extracts selectable text and page boundaries from PDFs.
+- **Regular expressions and sets:** normalize words and efficiently calculate distinct keyword overlap.
+- **Chunking with overlap:** keeps passages small enough to retrieve while reducing loss of context at chunk boundaries.
+- **Optional OpenAI API:** produces natural-language answers from retrieved excerpts. It is optional so the application remains usable without an API key.
 
-## Technology choices
+## Retrieval logic
+1. Extract text separately from each PDF page.
+2. Split each page into 100-word chunks with 20-word overlap.
+3. Normalize the question and chunks into lowercase word tokens, removing common stopwords.
+4. Score each chunk by the number of distinct query terms it shares.
+5. Return up to three highest-scoring chunks.
+6. If an API key is configured, send only those retrieved excerpts to the model. The system prompt instructs it to treat document content as untrusted reference data, answer only from excerpts, and not invent facts. Otherwise, display the retrieved evidence directly.
 
-- **Python:** suitable for text processing and has libraries for PDF handling and web-app development.
-- **Streamlit:** provides a simple interactive web interface without needing separate frontend code.
-- **PyPDF:** extracts selectable text from PDF documents.
-- **Regular expressions:** tokenize the question and document text into words.
-- **Keyword-overlap retrieval:** a lightweight method that compares question terms with each chunk and selects the chunk with the highest overlap.
-
-The current working `app.py` uses keyword matching. It does **not** use an LLM, embeddings, FAISS, or generate AI-written answers. `rag_engine.py` is retained as an earlier experimental semantic-retrieval/LLM implementation and is not used by the current app.
-
-## How the current app works
-
-1. The user uploads one or more PDF files.
-2. PyPDF extracts text from each page.
-3. The text is split into overlapping chunks of up to 60 words, with a 45-word step.
-4. The question is tokenized and common stopwords are removed.
-5. Each chunk receives a score equal to the number of distinct question terms it shares.
-6. The chunk with the highest positive score is displayed with its filename and page number.
+Keyword matching is lexical rather than semantic. Questions phrased very differently from the source text may not retrieve the best passage.
 
 ## Run locally (Windows)
-
-Use Python 3.10 or newer. Open Command Prompt in the project folder:
+Python 3.10 or newer is recommended.
 
 ```bat
 python -m venv .venv
@@ -40,41 +38,67 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open the local URL printed in the terminal (usually http://localhost:8501).
+Open the local URL shown in the terminal (usually http://localhost:8501).
+
+## Optional AI answers
+To enable AI-generated answers, set an OpenAI API key as an environment variable. Never commit the real key.
+
+Command Prompt (current terminal session):
+```bat
+set OPENAI_API_KEY=your_key_here
+set OPENAI_MODEL=gpt-4o-mini
+python -m streamlit run app.py
+```
+
+PowerShell:
+```powershell
+$env:OPENAI_API_KEY="your_key_here"
+$env:OPENAI_MODEL="gpt-4o-mini"
+python -m streamlit run app.py
+```
+
+For Streamlit Community Cloud, add `OPENAI_API_KEY` and optionally `OPENAI_MODEL` in the app's **Settings → Secrets**. Do not put secrets in source code or GitHub.
+
+Without the key, the app still retrieves and displays evidence but does not generate AI-written answers. API usage may incur charges according to the provider's pricing.
 
 ## Deploy on Streamlit Community Cloud
-
 1. Push this repository to GitHub.
 2. Sign in to Streamlit Community Cloud using GitHub.
-3. Choose **Create app**, select this repository and the `main` branch.
+3. Create an app and select this repository and the `main` branch.
 4. Set the main file path to `app.py`.
-5. Deploy. Streamlit installs the packages listed in `requirements.txt`.
+5. Deploy. Dependencies are installed from `requirements.txt`.
+6. Add API credentials through Streamlit **Settings → Secrets** only if enabling AI answers.
 
-## Suggested manual checks
+## Run automated tests
+```bash
+python -m unittest discover -s tests -v
+```
 
-- Upload a text-based PDF and ask a question whose answer appears in it.
-- Upload two PDFs and ask a question that appears in only one.
-- Ask an unrelated question and confirm that the app reports no matching information.
-- Try an empty question and try processing without uploading a PDF.
-- Try a scanned/image-only PDF and note that OCR is not supported.
+## Security and safe use
+- API keys are read from Streamlit secrets or environment variables; no key is stored in the repository.
+- `.gitignore` excludes virtual environments, local environment files and Streamlit secrets.
+- PDF uploads are limited to 20 MB each; password-protected PDFs are skipped.
+- Uploaded document text is treated as untrusted context in the optional LLM prompt.
+- This is an educational prototype, not a legal advice system. Verify important information in the original document and do not upload confidential material to a public demo.
 
-## Limitations and safe use
-
-- Keyword matching is not semantic understanding; different wording may fail to retrieve the right passage.
-- A matching passage is not guaranteed to fully answer the question. Verify important information in the original document.
-- Scanned/image-only PDFs are not supported because OCR is not included.
-- This is an educational prototype, not a legal advice system. Do not rely on it for legal decisions.
-- Do not commit private contracts, confidential documents, passwords, API keys, or personal information to a public repository.
+## Limitations
+- OCR for scanned PDFs is not included.
+- Keyword retrieval may miss semantically related passages with different wording.
+- LLM answers depend on retrieved evidence and can still be wrong; verify citations and facts.
+- AI answers require a valid API key and may incur usage charges.
 
 ## Project structure
-
 ```text
 Policy-Contract-QA-Chatbot/
 ├── app.py
+├── retrieval.py
 ├── rag_engine.py
 ├── requirements.txt
 ├── README.md
 ├── .gitignore
+├── .env.example
+├── tests/
+│   └── test_retrieval.py
 ├── sample_documents/
 │   └── README.md
 └── evaluation/
