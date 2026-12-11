@@ -112,6 +112,12 @@ if st.button("Process Documents", type="primary"):
 st.divider()
 st.subheader("💬 Ask Questions")
 question = st.text_input("Enter your question", placeholder="Example: How many annual leave days are provided?")
+ai_consent = False
+if get_setting("OPENAI_API_KEY"):
+    ai_consent = st.checkbox(
+        "I agree to send the retrieved PDF excerpts to OpenAI to generate an answer.",
+        value=False
+    )
 
 if st.button("Get Answer"):
     if not st.session_state.chunks:
@@ -121,7 +127,7 @@ if st.button("Get Answer"):
     else:
         matches = retrieve(question, st.session_state.chunks, top_k=3, min_score=1)
         if matches:
-            answer = generate_answer(question, matches)
+            answer = generate_answer(question, matches) if ai_consent else None
             st.session_state.history.append({
                 "question": question,
                 "matches": matches,
@@ -142,7 +148,10 @@ for item in reversed(st.session_state.history):
         st.write(item["answer"])
     if item["matches"]:
         if not item["answer"]:
-            st.info("AI answers are disabled because OPENAI_API_KEY is not configured. Showing the retrieved evidence below.")
+            if not get_setting("OPENAI_API_KEY"):
+                st.info("AI answers are not configured. Showing retrieved evidence only.")
+            else:
+                st.info("AI answer was not requested. Your PDF excerpts were not sent to OpenAI. Showing retrieved evidence only.")
         st.markdown("### Retrieved evidence")
         for score, chunk in item["matches"]:
             with st.container(border=True):
