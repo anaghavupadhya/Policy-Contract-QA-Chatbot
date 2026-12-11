@@ -131,7 +131,8 @@ if st.button("Get Answer"):
             st.session_state.history.append({
                 "question": question,
                 "matches": matches,
-                "answer": answer
+                "answer": answer,
+                "ai_requested": bool(ai_consent and get_setting("OPENAI_API_KEY"))
             })
         else:
             st.session_state.history.append({
@@ -148,7 +149,9 @@ for item in reversed(st.session_state.history):
         st.write(item["answer"])
     if item["matches"]:
         if not item["answer"]:
-            if not get_setting("OPENAI_API_KEY"):
+            if item.get("ai_requested"):
+                st.info("AI generation did not complete. Your retrieved evidence is shown below.")
+            elif not get_setting("OPENAI_API_KEY"):
                 st.info("AI answers are not configured. Showing retrieved evidence only.")
             else:
                 st.info("AI answer was not requested. Your PDF excerpts were not sent to OpenAI. Showing retrieved evidence only.")
