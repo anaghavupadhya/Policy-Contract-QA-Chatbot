@@ -92,9 +92,9 @@ python -m unittest discover -s tests -v
 Policy-Contract-QA-Chatbot/
 ├── app.py
 ├── retrieval.py
-├── rag_engine.py
 ├── requirements.txt
 ├── README.md
+├── DESIGN_DECISIONS.md
 ├── .gitignore
 ├── .env.example
 ├── tests/
